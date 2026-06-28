@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="El Barco de Teseo — Paradoja filosófica interactiva. Por Dragón Primordial." />
+  <meta name="author" content="Dragón Primordial" />
+  <title>⚓ El Barco de Teseo — Dragón Primordial</title>
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="El Barco de Teseo" />
+  <meta property="og:description" content="Paradoja filosófica interactiva — reemplaza las partes del barco y descubre la paradoja." />
+  <meta property="og:type" content="website" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { background: #080E1C; font-family: Georgia, 'Times New Roman', serif; }
+    #root { min-height: 100vh; }
+
+    /* Scrollbar náutico */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #050C1A; }
+    ::-webkit-scrollbar-thumb { background: #1A3856; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #D4A820; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React 18 + Babel JSX -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    /* ─── DATOS ─────────────────────────────────────────── */
+    const PARTS = {
+      hull:      { label:"Casco",      cat:"wood", desc:"Cuerpo principal del barco" },
+      deck:      { label:"Cubierta",   cat:"wood", desc:"El piso del barco" },
+      mast:      { label:"Mástil",     cat:"wood", desc:"Palo mayor y verga" },
+      mainsail:  { label:"Vela Mayor", cat:"sail", desc:"La vela principal" },
+      bowsprit:  { label:"Bauprés",    cat:"wood", desc:"El palo frontal diagonal" },
+      jib:       { label:"Foque",      cat:"sail", desc:"La vela delantera triangular" },
+      crowsnest: { label:"Cofa",       cat:"wood", desc:"El puesto de vigilancia" },
+      rudder:    { label:"Timón",      cat:"wood", desc:"El timón de dirección" },
+      flag:      { label:"Bandera",    cat:"flag", desc:"La insignia del barco" },
+      rigging:   { label:"Jarcias",    cat:"rope", desc:"Cuerdas y cables del aparejo" },
+    };
+
+    const ORIG = { wood:"#7A4F2A", sail:"#B89870", flag:"#8B1515", rope:"#8A7255" };
+    const REPL = { wood:"#F0C040", sail:"#F5EDD5", flag:"#DD3333", rope:"#D0B870" };
+
+    const STARS = [[45,22],[130,12],[220,35],[320,18],[410,28],[520,14],[570,42],
+                   [85,48],[290,9],[460,32],[180,20],[380,10]];
+
+    const SOCIALS = [
+      { icon:"🎵", label:"TikTok",    href:"https://www.tiktok.com/@dragonprimordial?lang=es" },
+      { icon:"𝕏",  label:"Twitter",   href:"https://x.com/dragonprimordia" },
+      { icon:"📸", label:"Instagram", href:"https://www.instagram.com/dragonprimordial/" },
+      { icon:"🧵", label:"Threads",   href:"https://www.threads.com/@dragonprimordial" },
+      { icon:"📘", label:"Facebook",  href:"https://www.facebook.com/profile.php?id=61575355656190" },
+      { icon:"💬", label:"Discord",   href:"https://discord.com/channels/1489401096530301128/1489401098518139032" },
+      { icon:"▶️", label:"YouTube",   href:"https://www.youtube.com/@Drag%C3%B3nPrimordial" },
+    ];
+
+    /* ─── LÓGICA DE PARADOJA ────────────────────────────── */
+    function getParadoxState(n, total) {
+      if (n === 0)   return { h:"Barco de Teseo original",     s:"Todas las piezas son auténticas. Su identidad no se cuestiona." };
+      if (n === 1)   return { h:"La primera reparación",       s:"Una pieza cambiada... ¿sigue siendo el mismo barco?" };
+      if (n <= 3)    return { h:"Reparaciones menores",        s:"¿En qué momento empieza a cambiar la identidad del barco?" };
+      if (n <= 5)    return { h:"La paradoja toma forma",      s:"Mitad original, mitad nuevo. La identidad se vuelve ambigua." };
+      if (n <= 8)    return { h:"Identidad fragmentada",       s:"Pocas piezas originales quedan. ¿Es el mismo barco o una copia?" };
+      if (n < total) return { h:"Casi completamente nuevo",    s:"Solo quedan vestigios del barco de Teseo." };
+      return           { h:"¡Paradoja completa!",              s:"Ninguna pieza original queda. ¿Existió alguna vez el Barco de Teseo?" };
+    }
+
+    /* ─── COMPONENTE PRINCIPAL ──────────────────────────── */
+    function App() {
+      const [replaced,    setReplaced]    = useState({});
+      const [hovered,     setHovered]     = useState(null);
+      const [showHobbes,  setShowHobbes]  = useState(false);
+      const [hovSocial,   setHovSocial]   = useState(null);
+
+      const partKeys      = Object.keys(PARTS);
+      const totalParts    = partKeys.length;
+      const replacedCount = partKeys.filter(k => replaced[k]).length;
+
+      const col    = (id) => (replaced[id] ? REPL : ORIG)[PARTS[id].cat];
+      const isH    = (id) => hovered === id;
+      const toggle = (id) => setReplaced(p => ({ ...p, [id]: !p[id] }));
+
+      const ev = (id) => ({
+        onClick:      () => toggle(id),
+        onMouseEnter: () => setHovered(id),
+        onMouseLeave: () => setHovered(null),
+      });
+
+      const ps = (id, baseStroke="#1E0E04", bsw=0.8, fo=1) => ({
+        style: {
+          fill: col(id), fillOpacity: fo,
+          stroke: isH(id) ? "#FFD700" : baseStroke,
+          strokeWidth: isH(id) ? 2.5 : bsw,
+          cursor: "pointer",
+          transition: "fill 0.35s ease, stroke 0.2s, stroke-width 0.2s",
+        },
+        ...ev(id),
+      });
+
+      const paradox = getParadoxState(replacedCount, totalParts);
+      const pgWid   = `${(replacedCount / totalParts) * 100}%`;
+
+      const outer   = { background:"linear-gradient(170deg,#080E1C 0%,#0B2040 100%)", minHeight:"100vh", padding:"16px 14px 24px", fontFamily:"Georgia,'Times New Roman',serif", color:"#CEC4B0" };
+      const panel   = { background:"rgba(5,12,26,0.92)", border:"1px solid #1A3856", borderRadius:8 };
+      const btnBase = { background:"transparent", borderRadius:6, padding:"7px 0", fontSize:11, cursor:"pointer", letterSpacing:1, fontFamily:"Georgia", width:"100%" };
+
+      return (
+        <div style={outer}>
+
+          {/* TÍTULO */}
+          <h1 style={{ textAlign:"center", fontSize:"clamp(16px,3.5vw,22px)", letterSpacing:6, color:"#D4A820", margin:"0 0 4px", textTransform:"uppercase", fontWeight:"normal" }}>
+            ⚓ El Barco de Teseo
+          </h1>
+          <p style={{ textAlign:"center", fontSize:11, color:"#506880", margin:"0 0 14px", letterSpacing:2 }}>
+            HAZ CLIC EN LAS PARTES PARA REEMPLAZARLAS
+          </p>
+
+          <div style={{ display:"flex", gap:14, maxWidth:900, margin:"0 auto", flexWrap:"wrap" }}>
+
+            {/* ══ BARCO SVG ══════════════════════════════════ */}
+            <div style={{ flex:"1 1 360px", minWidth:0 }}>
+              <svg viewBox="0 0 600 430" style={{ width:"100%", display:"block", borderRadius:10 }}>
+                <defs>
+                  <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%"   stopColor="#030609" />
+                    <stop offset="100%" stopColor="#091626" />
+                  </linearGradient>
+                  <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%"   stopColor="#0C2C58" />
+                    <stop offset="100%" stopColor="#030B1C" />
+                  </linearGradient>
+                </defs>
+
+                {/* Cielo */}
+                <rect width={600} height={430} fill="url(#skyG)" />
+                {STARS.map(([x,y],i) => (
+                  <circle key={i} cx={x} cy={y} r={i%3===0?1.1:0.7} fill="#B0CDE8" opacity={0.5} />
+                ))}
+                <circle cx={520} cy={58} r={28} fill="#E8E090" opacity={0.14} />
+                <circle cx={533} cy={50} r={23} fill="#030609" />
+
+                {/* Océano */}
+                <rect x={0} y={320} width={600} height={110} fill="url(#seaG)" />
+                <path d="M0,322 Q150,317 300,322 Q450,327 600,322 L600,330 Q450,335 300,330 Q150,325 0,330 Z"
+                  fill="#143E68" opacity={0.5} style={{pointerEvents:"none"}} />
+                <path d="M0,337 Q120,332 240,337 Q380,343 520,337 Q560,333 600,337 L600,343 Q560,346 520,343 Q380,349 240,343 Q120,338 0,343 Z"
+                  fill="#1C5888" opacity={0.25} style={{pointerEvents:"none"}} />
+
+                {/* 1 — Vela Mayor */}
+                <path d="M200,150 L400,150 L396,240 L204,240 Z" {...ps("mainsail","#9A8060",0.5,0.87)} />
+                {[170,192,215].map((y,i) => (
+                  <line key={i} x1={200} y1={y} x2={400} y2={y}
+                    stroke="#7A6040" strokeWidth={0.4} opacity={0.2} style={{pointerEvents:"none"}} />
+                ))}
+
+                {/* 2 — Foque */}
+                <polygon points="48,203 300,145 122,252" {...ps("jib","#9A8060",0.5,0.84)} />
+
+                {/* 3 — Casco */}
+                <path d="M118,252 L482,252 C502,252 512,265 512,282 L509,320 L107,320 C95,317 90,307 91,292 L91,270 C91,260 104,252 118,252 Z"
+                  {...ps("hull","#180C04",1)} />
+                {[266,279,292,305].map((y,i) => (
+                  <line key={i} x1={93} y1={y} x2={509} y2={y}
+                    stroke="#180C04" strokeWidth={0.5} opacity={0.28} style={{pointerEvents:"none"}} />
+                ))}
+                {[190,300,410].map((x,i) => (
+                  <g key={i} style={{pointerEvents:"none"}}>
+                    <circle cx={x} cy={287} r={8} fill="none" stroke="#180C04" strokeWidth={1} opacity={0.3} />
+                    <circle cx={x} cy={287} r={5} fill="#06101E" opacity={0.4} />
+                  </g>
+                ))}
+
+                {/* 4 — Cubierta */}
+                <path d="M118,252 L482,252 L485,265 L115,265 Z" {...ps("deck","#180C04",0.5)} />
+                <line x1={118} y1={258} x2={482} y2={258}
+                  stroke="#180C04" strokeWidth={0.4} opacity={0.22} style={{pointerEvents:"none"}} />
+
+                {/* 5 — Bauprés */}
+                <path d="M119,256 L125,248 L50,197 L44,205 Z" {...ps("bowsprit","#180C04",0.5)} />
+
+                {/* 6 — Jarcias */}
+                <g {...ev("rigging")}>
+                  {([
+                    [300,62, 47,201, isH("rigging")?2.5:1.5],
+                    [300,62,482,252, isH("rigging")?2.5:1.5],
+                    [300,100,200,252,isH("rigging")?2:1],
+                    [300,100,400,252,isH("rigging")?2:1],
+                    [200,150,200,252,isH("rigging")?2:0.8],
+                    [400,150,400,252,isH("rigging")?2:0.8],
+                  ]).map(([x1,y1,x2,y2,sw],i) => (
+                    <line key={i} x1={x1} y1={y1} x2={x2} y2={y2}
+                      style={{ stroke:col("rigging"), strokeWidth:sw, transition:"stroke 0.35s" }} />
+                  ))}
+                  <line x1={300} y1={62}  x2={47}  y2={201} stroke="transparent" strokeWidth={14} />
+                  <line x1={300} y1={62}  x2={482} y2={252} stroke="transparent" strokeWidth={14} />
+                </g>
+
+                {/* 7 — Mástil + Verga */}
+                <g {...ev("mast")}>
+                  <rect x={297} y={60}  width={6}   height={194}
+                    style={{ fill:col("mast"), stroke:isH("mast")?"#FFD700":"#180C04", strokeWidth:isH("mast")?2:0.5, cursor:"pointer", transition:"fill 0.35s, stroke 0.2s" }} />
+                  <rect x={196} y={145} width={208} height={5}
+                    style={{ fill:col("mast"), stroke:isH("mast")?"#FFD700":"#180C04", strokeWidth:isH("mast")?2:0.5, cursor:"pointer", transition:"fill 0.35s, stroke 0.2s" }} />
+                </g>
+
+                {/* 8 — Cofa */}
+                <path d="M284,93 L316,93 L318,113 L282,113 Z" {...ps("crowsnest")} />
+                {[[284,97,316,97],[284,93,284,113],[316,93,316,113]].map(([x1,y1,x2,y2],i) => (
+                  <line key={i} x1={x1} y1={y1} x2={x2} y2={y2}
+                    stroke="#180C04" strokeWidth={0.9} opacity={0.3} style={{pointerEvents:"none"}} />
+                ))}
+
+                {/* 9 — Bandera */}
+                <polygon points="303,60 303,41 352,51 303,60" {...ps("flag","#600000",0.5)} />
+
+                {/* 10 — Timón */}
+                <path d="M507,278 L522,275 L524,320 L507,320 Z" {...ps("rudder")} />
+
+                {/* Línea de flotación */}
+                <line x1={0} y1={320} x2={600} y2={320}
+                  stroke="#1C5888" strokeWidth={1.5} opacity={0.5} style={{pointerEvents:"none"}} />
+
+                {/* Tooltip */}
+                {hovered && (
+                  <g>
+                    <rect x={90} y={396} width={420} height={26} rx={5} fill="#040810" fillOpacity={0.92} />
+                    <text x={300} y={413} textAnchor="middle" fill="#D4A820" fontSize={13} fontFamily="Georgia">
+                      {PARTS[hovered].label} — {PARTS[hovered].desc} · {replaced[hovered] ? "NUEVA ✦" : "ORIGINAL ⚓"}
+                    </text>
+                  </g>
+                )}
+              </svg>
+            </div>
+
+            {/* ══ PANEL DERECHO ═══════════════════════════════ */}
+            <div style={{ width:190, flexShrink:0, display:"flex", flexDirection:"column", gap:8 }}>
+
+              {/* Leyenda */}
+              <div style={{ ...panel, padding:"8px 12px" }}>
+                <div style={{ fontSize:10, color:"#486080", letterSpacing:2, marginBottom:7 }}>LEYENDA</div>
+                {[["#7A4F2A","Pieza original"],["#F0C040","Pieza nueva"]].map(([bg,lbl],i) => (
+                  <div key={i} style={{ display:"flex", gap:8, alignItems:"center", marginBottom:i===0?5:0 }}>
+                    <div style={{ width:14, height:14, background:bg, borderRadius:3, border:"1px solid rgba(255,255,255,0.12)", flexShrink:0 }} />
+                    <span style={{ fontSize:12, color:"#A89070" }}>{lbl}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Lista de partes */}
+              <div style={{ ...panel, padding:"8px 10px", flex:1 }}>
+                <div style={{ fontSize:10, color:"#486080", letterSpacing:2, marginBottom:8 }}>PARTES DEL BARCO</div>
+                {Object.entries(PARTS).map(([id, p]) => (
+                  <div key={id} {...ev(id)} style={{
+                    display:"flex", alignItems:"center", gap:7,
+                    padding:"4px", cursor:"pointer", borderRadius:4, marginBottom:3,
+                    background:hovered===id?"rgba(212,168,32,0.1)":"transparent",
+                    transition:"background 0.2s",
+                  }}>
+                    <div style={{
+                      width:11, height:11, borderRadius:"50%",
+                      background:col(id), border:"1px solid rgba(255,255,255,0.15)",
+                      transition:"background 0.35s", flexShrink:0,
+                    }} />
+                    <span style={{ fontSize:12, color:replaced[id]?"#D4A820":"#A08868", flex:1 }}>{p.label}</span>
+                    <span style={{ fontSize:9, color:replaced[id]?"#807020":"#2A4868", fontStyle:"italic" }}>
+                      {replaced[id]?"nueva":"orig"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <button onClick={() => setReplaced({})}
+                style={{ ...btnBase, border:"1px solid #4A2818", color:"#A06040" }}>
+                ↺ RESTAURAR TODO
+              </button>
+              <button onClick={() => setReplaced(Object.fromEntries(partKeys.map(k=>[k,true])))}
+                style={{ ...btnBase, border:"1px solid #1A3856", color:"#4878A0" }}>
+                ⟳ REEMPLAZAR TODO
+              </button>
+            </div>
+          </div>
+
+          {/* ══ BARRA DE PARADOJA ═══════════════════════════ */}
+          <div style={{ ...panel, maxWidth:900, margin:"12px auto 0", padding:"14px 18px" }}>
+            <div style={{ display:"flex", alignItems:"center", gap:14, marginBottom:10 }}>
+              <div style={{ flex:1 }}>
+                <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
+                  <span style={{ fontSize:10, color:"#486080", letterSpacing:1 }}>ORIGINAL</span>
+                  <span style={{ fontSize:10, color:"#486080", letterSpacing:1 }}>NUEVO</span>
+                </div>
+                <div style={{ height:8, background:"#050C1A", borderRadius:4, overflow:"hidden" }}>
+                  <div style={{ height:"100%", width:pgWid,
+                    background:"linear-gradient(to right,#7A4F2A,#D4A820,#F0C040)",
+                    borderRadius:4, transition:"width 0.5s ease" }} />
+                </div>
+              </div>
+              <div style={{ textAlign:"right", minWidth:52 }}>
+                <div style={{ fontSize:22, color:"#D4A820", fontWeight:"bold", lineHeight:1 }}>{replacedCount}/{totalParts}</div>
+                <div style={{ fontSize:10, color:"#486080" }}>piezas</div>
+              </div>
+            </div>
+            <div style={{ fontSize:15, color:"#D4A820", marginBottom:4 }}>{paradox.h}</div>
+            <div style={{ fontSize:12, color:"#6A8AAA", lineHeight:1.6 }}>{paradox.s}</div>
+          </div>
+
+          {/* ══ GIRO DE HOBBES ══════════════════════════════ */}
+          {replacedCount > 0 && (
+            <div style={{ maxWidth:900, margin:"8px auto 0" }}>
+              <button onClick={() => setShowHobbes(p => !p)} style={{
+                width:"100%", background:"rgba(12,5,30,0.7)", border:"1px solid #36206A",
+                color:"#7050B8", borderRadius:8, padding:"10px 18px",
+                fontSize:12, cursor:"pointer", letterSpacing:1,
+                fontFamily:"Georgia", textAlign:"left",
+              }}>
+                🔮 EL GIRO DE HOBBES — ¿Qué pasa con las {replacedCount} pieza{replacedCount!==1?"s":""} descartada{replacedCount!==1?"s":""}? {showHobbes?"▲":"▼"}
+              </button>
+
+              {showHobbes && (
+                <div style={{ background:"rgba(7,3,20,0.96)", border:"1px solid #36206A", borderTop:"none", borderRadius:"0 0 8px 8px", padding:"14px 18px" }}>
+                  <p style={{ fontSize:13, color:"#8060C0", margin:"0 0 12px", lineHeight:1.7 }}>
+                    Si alguien guardó las <strong style={{ color:"#F0C040" }}>{replacedCount}</strong> pieza{replacedCount>1?"s":""} original{replacedCount>1?"es":""} descartada{replacedCount>1?"s":""} y construyó un segundo barco con ellas, ahora existen <strong style={{ color:"#F0C040" }}>dos barcos</strong>. ¿Cuál es el verdadero Barco de Teseo?
+                  </p>
+
+                  <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginBottom:12 }}>
+                    <div style={{ background:"rgba(255,255,255,0.04)", borderRadius:6, padding:"11px 13px", borderLeft:"3px solid #D4A820" }}>
+                      <div style={{ fontSize:13, color:"#D4A820", marginBottom:7, fontWeight:"bold" }}>⛵ Barco A (el tuyo)</div>
+                      <div style={{ fontSize:11, color:"#7A9AB8", lineHeight:1.7 }}>
+                        {totalParts-replacedCount} pieza{(totalParts-replacedCount)!==1?"s":""} original{(totalParts-replacedCount)!==1?"es":""}<br />
+                        + {replacedCount} pieza{replacedCount!==1?"s":""} nueva{replacedCount!==1?"s":""}
+                      </div>
+                      <div style={{ fontSize:11, color:"#507080", marginTop:7 }}>✓ Continuidad histórica<br />✗ Material alterado</div>
+                    </div>
+                    <div style={{ background:"rgba(255,255,255,0.04)", borderRadius:6, padding:"11px 13px", borderLeft:"3px solid #7A5030" }}>
+                      <div style={{ fontSize:13, color:"#B07850", marginBottom:7, fontWeight:"bold" }}>⛵ Barco B (reconstruido)</div>
+                      <div style={{ fontSize:11, color:"#7A9AB8", lineHeight:1.7 }}>
+                        {replacedCount} pieza{replacedCount!==1?"s":""} original{replacedCount!==1?"es":""} de Teseo
+                      </div>
+                      <div style={{ fontSize:11, color:"#507080", marginTop:7 }}>✓ Material original<br />✗ Sin continuidad histórica</div>
+                    </div>
+                  </div>
+
+                  <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:8 }}>
+                    {[
+                      { who:"Aristóteles",   answer:"Barco A", ac:"#D4A820", reason:"La identidad viene de la forma y la continuidad, no de la materia." },
+                      { who:"Thomas Hobbes", answer:"Barco B", ac:"#B07850", reason:"La materia original define la verdadera identidad del objeto." },
+                      { who:"Esencialismo",  answer:"Ninguno", ac:"#7050B8", reason:"El todo muere al perder cualquier pieza. Ambos son nuevos." },
+                    ].map((ph,i) => (
+                      <div key={i} style={{ background:"rgba(255,255,255,0.03)", borderRadius:5, padding:"9px 11px" }}>
+                        <div style={{ fontSize:11, color:"#584090", fontWeight:"bold", marginBottom:4 }}>{ph.who}</div>
+                        <div style={{ fontSize:10, color:"#405870", lineHeight:1.5, marginBottom:6 }}>{ph.reason}</div>
+                        <div style={{ fontSize:12, color:ph.ac }}>→ {ph.answer}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ══ REDES SOCIALES ══════════════════════════════ */}
+          <div style={{ ...panel, maxWidth:900, margin:"10px auto 0", padding:"12px 18px" }}>
+            <div style={{ fontSize:10, color:"#486080", letterSpacing:3, marginBottom:10, textAlign:"center" }}>
+              ⚓ SÍGUENOS · DRAGÓN PRIMORDIAL
+            </div>
+            <div style={{ display:"flex", flexWrap:"wrap", gap:7, justifyContent:"center" }}>
+              {SOCIALS.map(({ icon, label, href }) => (
+                <a key={label} href={href} target="_blank" rel="noopener noreferrer"
+                  onMouseEnter={() => setHovSocial(label)}
+                  onMouseLeave={() => setHovSocial(null)}
+                  style={{
+                    display:"flex", alignItems:"center", gap:6,
+                    padding:"6px 13px",
+                    background: hovSocial===label ? "rgba(212,168,32,0.12)" : "rgba(255,255,255,0.03)",
+                    border:`1px solid ${hovSocial===label ? "#D4A820" : "#1A3856"}`,
+                    borderRadius:6, color: hovSocial===label ? "#D4A820" : "#8A7860",
+                    textDecoration:"none", fontSize:12, fontFamily:"Georgia",
+                    transition:"all 0.2s", letterSpacing:"0.05em",
+                  }}>
+                  <span style={{ fontSize:14 }}>{icon}</span>
+                  {label}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* PIE */}
+          <p style={{ textAlign:"center", fontSize:10, color:"#28405A", marginTop:14, letterSpacing:1 }}>
+            HAZ CLIC EN EL BARCO O EN LA LISTA · 🤎 ORIGINAL · 💛 NUEVA
+          </p>
+          <p style={{ textAlign:"center", fontSize:10, color:"#1E3050", marginTop:4, letterSpacing:1 }}>
+            © Dragón Primordial · @dragonprimordial
+          </p>
+
+        </div>
+      );
+    }
+
+    /* ─── MONTAR ─────────────────────────────────────────── */
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
